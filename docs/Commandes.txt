@@ -1,0 +1,186 @@
+===============================
+SSPA – SCRIPT DE DEMONSTRATION
+===============================
+
+A exécuter en root sauf indication contraire
+Objectif : reset + démonstration complète des exercices
+
+--------------------------------
+0) RESET COMPLET (ETAT PROPRE)
+--------------------------------
+
+# Stop cron si besoin
+crontab -r
+
+# Nettoyage logs SSPA
+rm -f /var/log/sspa/*.log
+
+# Recréation dossiers
+mkdir -p /var/log/sspa /var/lib/sspa /var/backups/sspa
+
+# Vérification
+ls -l /var/log/sspa
+
+Résultat attendu :
+→ dossier vide
+
+
+--------------------------------
+1A) DETECTION D’INTRUSION (SSH)
+--------------------------------
+
+# Générer 3 échecs SSH (journalctl)
+ssh -4 test@127.0.0.1
+
+# Lancer le script intrusion
+/usr/local/bin/sspa_intrusion_linux.sh /etc/sspa/sspa_linux.conf
+
+# Voir le log
+cat /var/log/sspa/sspa_intrusion.log
+
+Résultat attendu :
+- Intrusion suspicion
+- IP 127.0.0.1
+- DRY_RUN: would block IP
+
+
+--------------------------------
+1A BONUS) ENRICHISSEMENT API AbuseIPDB
+--------------------------------
+
+# Test direct API
+/usr/local/bin/sspa_abuseipdb.sh 194.87.217.222
+
+Résultat attendu :
+ex: 0;0;FR
+
+# Vérifier enrichissement dans log intrusion
+grep AbuseIPDB /var/log/sspa/sspa_intrusion.log
+
+Résultat attendu :
+- score
+- reports
+- country
+
+
+--------------------------------
+1B) SURVEILLANCE PROCESSUS & SERVICES
+--------------------------------
+
+# Lancer le script processus
+/usr/local/bin/sspa_process_monitor.sh
+
+# Voir le log
+cat /var/log/sspa/sspa_process.log
+
+# Changer les logs
+systemctl stop ssh
+/usr/local/bin/sspa_process_monitor.sh
+
+Résultat attendu :
+- Suspicious process
+- Service OK / Service DOWN
+- DRY_RUN restart
+
+
+--------------------------------
+2A) AUDIT DE SECURITE
+--------------------------------
+
+rm /var/tmp/test777
+
+# Créer un fichier à risque
+touch /var/tmp/test777
+chmod 777 /var/tmp/test777
+
+# Lancer audit
+/usr/local/bin/sspa_security_audit.sh
+
+# Voir rapport
+cat /var/log/sspa/sspa_audit.log
+
+Résultat attendu :
+- Permission dangereuse détectée
+- Utilisateurs privilégiés
+- Ports ouverts
+
+
+--------------------------------
+2B) DURCISSEMENT SYSTEME
+--------------------------------
+
+# Lancer hardening (dry-run conseillé)
+/usr/local/bin/sspa_hardening.sh
+
+# Voir log
+cat /var/log/sspa/sspa_hardening.log
+
+Résultat attendu :
+- Permissions corrigées
+- Services désactivés
+- Pare-feu configuré (ou simulé)
+
+
+--------------------------------
+3A) SAUVEGARDE + CHIFFREMENT
+--------------------------------
+rm -rf /var/backups/sspa/
+
+# Lancer sauvegarde
+/usr/local/bin/sspa_backup.sh
+
+# Voir archives
+ls -l /var/backups/sspa/
+
+# Vérifier hash
+cd /var/backups/sspa/hashes
+sha256sum -c sspa_logs_20260114_194526.tar.gz.enc.sha256
+
+Résultat attendu :
+- Archive .tar.gz.enc
+- Hash SHA-256
+
+
+--------------------------------
+3A TEST DE DECHIFFREMENT
+--------------------------------
+rm -rf /tmp/sspa_restore/
+mkdir /tmp/sspa_restore/
+
+# Déchiffrement (mot de passe demandé)
+openssl enc -d -aes-256-cbc -pbkdf2 \
+  -in /var/backups/sspa/archives/sspa_logs_YYYYMMDD_HHMMSS.tar.gz.enc \
+  -out /tmp/sspa_test_restore.tar.gz \
+  -pass pass:MDPlog
+
+# Vérifier l'existance
+ls -lh /tmp/sspa_test_restore.tar.gz
+
+# Extraire
+tar -xzf /tmp/sspa_test_restore.tar.gz -C /tmp/sspa_restore
+
+cd /tmp/sspa_restore
+
+Résultat attendu :
+- Logs restaurés
+
+
+--------------------------------
+BONUS) DASHBOARD WEB
+--------------------------------
+
+# Générer dashboard
+/usr/local/bin/sspa_dashboard.sh
+
+# Vérifier fichier
+ls -l /var/lib/sspa/dashboard.html
+
+# Ouvrir (en utilisateur kali)
+sudo -u kali firefox /var/lib/sspa/dashboard.html
+
+Résultat attendu :
+- Statut OK / WARNING / CRITICAL
+- Compteurs
+- Logs visibles
+
+

@@ -1,0 +1,12 @@
+# Logs
+/var/log/sspa/
+/var/lib/sspa/
+/var/backups/sspa/
+
+# Secrets
+*.env
+*.key
+
+# System
+*.swp
+.DS_Store

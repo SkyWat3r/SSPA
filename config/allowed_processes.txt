@@ -1,0 +1,8 @@
+systemd
+sshd
+bash
+zsh
+ps
+top
+journalctl
+NetworkManager
